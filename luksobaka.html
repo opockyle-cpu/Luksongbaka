@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Luksong Baka Game</title>
+  <style>
+    body { margin:0; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; background:linear-gradient(to top,#a7ffeb,#e0f7fa); font-family:sans-serif; }
+    h1 { margin:10px; color:#004d40; }
+    canvas { background:linear-gradient(to top,#81d4fa,#e1f5fe); border:3px solid #004d40; border-radius:10px; }
+    #info { margin-top:10px; font-size:18px; color:#004d40; }
+    button { margin-top:10px; padding:8px 16px; border:none; background:#00796b; color:#fff; border-radius:5px; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <h1>Luksong Baka 🐂</h1>
+  <canvas id="gameCanvas" width="600" height="300"></canvas>
+  <div id="info">Press <b>Space</b> or <b>Tap</b> to Jump</div>
+  <button onclick="restartGame()">Restart</button>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let player, baka, score, highScore, gameOver;
+
+function init(){
+  player = { x:70, y:230, width:30, height:50, dy:0, jumpPower:-10, gravity:0.5, grounded:true };
+  baka = { x:600, y:250, width:40, height:30, speed:3 }; // smaller baka
+  score = 0;
+  highScore = Number(localStorage.getItem("bakaHighScore")) || 0;
+  gameOver = false;
+}
+
+function drawPlayer(){
+  // Body
+  ctx.fillStyle = "#1565c0";
+  ctx.fillRect(player.x, player.y, player.width, player.height);
+  // Head
+  ctx.fillStyle = "#ffcc80";
+  ctx.beginPath();
+  ctx.arc(player.x + player.width/2, player.y - 10, 15, 0, Math.PI*2);
+  ctx.fill();
+  // Eyes
+  ctx.fillStyle = "#000";
+  ctx.beginPath(); ctx.arc(player.x + 8, player.y - 12, 2, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(player.x + 22, player.y - 12, 2, 0, Math.PI*2); ctx.fill();
+}
+
+function drawBaka(){
+  // Body
+  ctx.fillStyle = "#6d4c41";
+  ctx.fillRect(baka.x, baka.y, baka.width, baka.height);
+  // Head
+  ctx.fillStyle = "#5d4037";
+  ctx.fillRect(baka.x + baka.width - 15, baka.y - 15, 20, 15);
+  // Eyes
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(baka.x + baka.width - 10, baka.y - 12, 5, 5);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(baka.x + baka.width - 9, baka.y - 11, 2, 2);
+  // Legs
+  ctx.fillStyle = "#4e342e";
+  ctx.fillRect(baka.x+3, baka.y+baka.height, 6, 10);
+  ctx.fillRect(baka.x+baka.width-9, baka.y+baka.height, 6, 10);
+}
+
+function drawBackground(){
+  // Ground
+  ctx.fillStyle = "#388e3c";
+  ctx.fillRect(0, 280, canvas.width, 20);
+  // Sun
+  ctx.fillStyle = "#ffeb3b";
+  ctx.beginPath();
+  ctx.arc(550, 50, 30, 0, Math.PI*2);
+  ctx.fill();
+  // Clouds
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(120,60,20,0,Math.PI*2); ctx.arc(140,60,25,0,Math.PI*2); ctx.arc(160,60,20,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(300,80,15,0,Math.PI*2); ctx.arc(320,80,20,0,Math.PI*2); ctx.arc(340,80,15,0,Math.PI*2); ctx.fill();
+}
+
+function drawScore(){
+  ctx.fillStyle = "#000";
+  ctx.font = "16px Arial";
+  ctx.fillText("Score: " + score, 10, 20);
+  ctx.fillText("High: " + highScore, 10, 40);
+}
+
+function update(){
+  if (gameOver) return;
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawBackground();
+
+  // Player physics
+  player.y += player.dy;
+  if (!player.grounded){ player.dy += player.gravity; }
+
+  if (player.y >= 230){
+    player.y = 230;
+    player.dy = 0;
+    player.grounded = true;
+  }
+
+  // Move baka
+  baka.x -= baka.speed;
+  if (baka.x + baka.width < 0){
+    baka.x = 600 + Math.random()*200;
+    score++;
+    if (score > highScore){
+      highScore = score;
+      localStorage.setItem("bakaHighScore", highScore);
+    }
+  }
+
+  // Collision detection (allow jumping over baka)
+  if (player.x < baka.x + baka.width &&
+      player.x + player.width > baka.x){
+    if (player.y + player.height > baka.y){
+      gameOver = true;
+      ctx.fillStyle = "rgba(0,0,0,0.5)";
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.font = "24px Arial";
+      ctx.fillText("Game Over! Score: " + score, canvas.width/2 - 100, canvas.height/2);
+      return;
+    }
+  }
+
+  drawPlayer();
+  drawBaka();
+  drawScore();
+  requestAnimationFrame(update);
+}
+
+function jump(){
+  if (player.grounded && !gameOver){
+    player.dy = player.jumpPower;
+    player.grounded = false;
+  }
+}
+
+function restartGame(){
+  player = { x:70, y:230, width:30, height:50, dy:0, jumpPower:-10, gravity:0.5, grounded:true };
+  baka = { x:600, y:250, width:40, height:30, speed:3 }; // smaller baka reset
+  score = 0;
+  gameOver = false;
+  update();
+}
+
+// Controls
+window.addEventListener("keydown", e => { if (e.code === "Space") jump(); });
+canvas.addEventListener("click", jump);
+canvas.addEventListener("touchstart", e => { e.preventDefault(); jump(); }, {passive:false});
+
+// Start
+init();
+update();
+</script>
+</body>
+</html>
